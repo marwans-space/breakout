@@ -1,7 +1,10 @@
 import colors
 import pygame
+import math
+import random
 
 WIDTH = 800
+HEIGHT = 600
 
 
 class Paddle:
@@ -13,6 +16,12 @@ class Paddle:
         self.x = (WIDTH - self.width) // 2
         self.y = 550
 
+        self.rect = pygame.Rect(self.x, self.y, self.width, self.height)
+
+    def reset(self):
+        self.speed = 7
+        self.x = (WIDTH - self.width) // 2
+        self.y = 550
         self.rect = pygame.Rect(self.x, self.y, self.width, self.height)
 
     def move(self):
@@ -37,11 +46,18 @@ class Ball:
         self.radius = 10
         self.x = WIDTH // 2
         self.y = 530
-        self.speed_x = 4
-        self.speed_y = -5
+        self.speed = 6
+        self.speed_x = 0
+        self.speed_y = 0
         self.color = colors.WHITE
 
+        self.launched = False
+
     def move(self, paddle):
+        if not self.launched:
+            self.x = paddle.rect.centerx
+            self.y = paddle.rect.top - self.radius
+            return
         # Move
         self.x += self.speed_x
         self.y += self.speed_y
@@ -65,12 +81,40 @@ class Ball:
         if ball_rect.colliderect(paddle.rect) and self.speed_y > 0:
             self.y = paddle.rect.top - self.radius
             hit_position = (self.x - paddle.rect.centerx) / (paddle.width / 2)
-            self.speed_x = hit_position * 5
-            self.speed_y = -5
+            hit_position = max(-1, min(1, hit_position))
+            max_angle = math.radians(60)
+            angle = hit_position * max_angle
+            self.speed_x = self.speed * math.sin(angle)
+            self.speed_y = -self.speed * math.cos(angle)
 
     def draw(self, screen):
         pygame.draw.circle(screen, self.color, (int(self.x), int(self.y)), self.radius)
 
+    def launch(self):
+        self.launched = True
+        self.speed_x = 0
+        self.speed_y = -self.speed
+
+    def is_out_of_bounds(self):
+        return self.y - self.radius > HEIGHT
+
+    def reset(self, paddle):
+        self.x = paddle.rect.centerx
+        self.y = paddle.rect.top - self.radius
+        self.speed = 6
+        self.speed_x = 0
+        self.speed_y = 0
+        self.launched = False
+
 
 class Brick:
-    pass
+    def __init__(self, x, y, width, height):
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+        self.color = random.choice(colors.color_list)
+        self.rect = pygame.Rect(x, y, width, height)
+
+    def draw(self, screen):
+        pygame.draw.rect(screen, self.color, self.rect)

@@ -8,3 +8,4 @@ GREEN = (0, 255, 0)
 BLUE = (0, 0, 255)
 INDIGO = (75, 0, 130)
 VIOLET = (139, 0, 255)
+color_list = [RED, ORANGE, YELLOW, GREEN, BLUE, INDIGO, VIOLET]
