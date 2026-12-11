@@ -2,9 +2,21 @@ import pygame
 
 from classes import Ball, Brick, Paddle
 from colors import BLACK, WHITE
+from pathlib import Path
 
 # Init
 pygame.init()
+
+pygame.mixer.init()
+sound_dir = Path(__file__).parent / "sounds"
+sounds = {
+    "brick_break": pygame.mixer.Sound(str(sound_dir / "brick_break.ogg")),
+    "paddle_hit": pygame.mixer.Sound(str(sound_dir / "paddle_hit.ogg")),
+    "wall_bounce": pygame.mixer.Sound(str(sound_dir / "wall_bounce.ogg")),
+    "start": pygame.mixer.Sound(str(sound_dir / "start.ogg")),
+    "game_over": pygame.mixer.Sound(str(sound_dir / "game_over.ogg")),
+    "victory": pygame.mixer.Sound(str(sound_dir / "victory.ogg")),
+}
 
 # WINDOW DIMENSIONS
 WIDTH = 800
@@ -71,15 +83,17 @@ while running:
                 victory = False
                 game_started = True
                 ball.launch()
+                sounds["start"].play()
             elif not game_started:
                 game_started = True
                 ball.launch()
+                sounds["start"].play()
 
     screen.fill(BLACK)
     if game_started and not game_over and not victory:
 
         paddle.move()
-        ball.move(paddle)
+        ball.move(paddle, sounds["wall_bounce"], sounds["paddle_hit"])
         ball_rect = pygame.Rect(
             ball.x - ball.radius, ball.y - ball.radius, 2 * ball.radius, 2 * ball.radius
         )
@@ -87,6 +101,7 @@ while running:
             if ball_rect.colliderect(brick.rect):
                 ball.speed_y *= -1
                 bricks.remove(brick)
+                sounds["brick_break"].play()
                 score += 1
                 if score > high_score:
                     high_score = score
@@ -103,11 +118,13 @@ while running:
         if not bricks:
             if columns >= MAX_COLUMNS:
                 victory = True
+                sounds["victory"].play()
             else:
                 columns *= 2
                 create_bricks(columns)
         if ball.y - ball.radius > paddle.rect.bottom:
             game_over = True
+            sounds["game_over"].play()
             ball.reset(paddle)
     if game_over:
         messages = [

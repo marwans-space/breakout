@@ -53,7 +53,7 @@ class Ball:
 
         self.launched = False
 
-    def move(self, paddle):
+    def move(self, paddle, wall_sound, paddle_sound):
         if not self.launched:
             self.x = paddle.rect.centerx
             self.y = paddle.rect.top - self.radius
@@ -66,19 +66,23 @@ class Ball:
         if self.x - self.radius <= 0:
             self.x = self.radius
             self.speed_x *= -1
+            wall_sound.play()
 
         if self.x + self.radius >= WIDTH:
             self.x = WIDTH - self.radius
             self.speed_x *= -1
+            wall_sound.play()
 
         if self.y - self.radius <= 0:
             self.y = self.radius
             self.speed_y *= -1
+            wall_sound.play()
 
         ball_rect = pygame.Rect(
             self.x - self.radius, self.y - self.radius, self.radius * 2, self.radius * 2
         )
         if ball_rect.colliderect(paddle.rect) and self.speed_y > 0:
+            paddle_sound.play()
             self.y = paddle.rect.top - self.radius
             hit_position = (self.x - paddle.rect.centerx) / (paddle.width / 2)
             hit_position = max(-1, min(1, hit_position))
