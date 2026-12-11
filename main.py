@@ -21,7 +21,7 @@ bricks = []
 
 
 def create_bricks(columns):
-    columns = min(columns, 16 * 8)
+    columns = min(columns, MAX_COLUMNS)
     rows = 5
     spacing = 2
 
@@ -35,6 +35,7 @@ def create_bricks(columns):
             bricks.append(Brick(x, y, brick_width, brick_height))
 
 
+ball.y = paddle.rect.top - ball.radius
 next_speed_score = 15
 
 score = 0
@@ -42,6 +43,9 @@ high_score = 0
 font = pygame.font.Font(None, 32)
 columns = 2
 game_over = False
+MAX_COLUMNS = 128
+game_started = False
+victory = False
 create_bricks(columns)
 # Game loop
 running = True
@@ -55,7 +59,7 @@ while running:
             if event.key == pygame.K_ESCAPE:
                 running = False
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-            if game_over:
+            if game_over or victory:
                 next_speed_score = 15
                 columns = 2
                 paddle.reset()
@@ -64,11 +68,15 @@ while running:
                 bricks.clear()
                 create_bricks(columns)
                 game_over = False
-            if not ball.launched:
+                victory = False
+                game_started = True
+                ball.launch()
+            elif not game_started:
+                game_started = True
                 ball.launch()
 
     screen.fill(BLACK)
-    if not game_over:
+    if game_started and not game_over and not victory:
 
         paddle.move()
         ball.move(paddle)
@@ -92,15 +100,28 @@ while running:
                     paddle.speed += 1
                     next_speed_score += 15
                 break
-        if len(bricks) < 1:
-            columns *= 2
-            create_bricks(columns)
+        if not bricks:
+            if columns >= MAX_COLUMNS:
+                victory = True
+            else:
+                columns *= 2
+                create_bricks(columns)
         if ball.y - ball.radius > paddle.rect.bottom:
             game_over = True
             ball.reset(paddle)
     if game_over:
         messages = [
             ("GAME OVER", 220),
+            (f"SCORE: {score}", 280),
+            (f"HIGH: {high_score}", 330),
+            ("PRESS SPACEBAR TO RESTART", 400),
+        ]
+        for message, y in messages:
+            text = font.render(message, True, WHITE)
+            screen.blit(text, text.get_rect(center=(WIDTH // 2, y)))
+    elif victory:
+        messages = [
+            ("VICTORY!", 220),
             (f"SCORE: {score}", 280),
             (f"HIGH: {high_score}", 330),
             ("PRESS SPACEBAR TO RESTART", 400),
@@ -118,7 +139,9 @@ while running:
         high_score_text = font.render(f"HIGH: {high_score}", True, WHITE)
         high_score_x = WIDTH - high_score_text.get_width() - 10
         screen.blit(high_score_text, (high_score_x, 10))
-
+    if not game_started:
+        start_text = font.render("PRESS SPACEBAR TO START", True, WHITE)
+        screen.blit(start_text, start_text.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
     pygame.display.flip()
 
     # Limit FPS
